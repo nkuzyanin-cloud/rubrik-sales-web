@@ -1,0 +1,71 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101011"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./180.png"><meta name="referrer" content="no-referrer"><title>Rubrik Sales</title><style>
+*{box-sizing:border-box}body{background:#101011;color:#fafafa;font:16px system-ui;margin:0;color-scheme:dark}main{max-width:560px;margin:auto;padding:30px 16px 48px}header,section,footer{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:30px}b{font:1000 23px Arial;letter-spacing:-1px;background:#ffda33;color:#111;padding:6px 10px;border-radius:7px;transform:skew(-6deg)}small,label,time{font-size:13px;color:#b6b6bc}h1{font-size:25px;letter-spacing:-.7px}article{background:#1c1c1f;border:1px solid #303034;border-radius:18px;padding:15px;margin-bottom:12px}button,input{font:inherit;border:0;border-radius:11px;padding:13px;width:100%;min-width:0}input{background:#101012;color:white;border:1px solid #373739;margin-top:6px}input:focus{outline:2px solid #ffda33}label{display:block;min-width:0}section{margin-bottom:10px}section button{width:auto;background:none;color:#bbb;padding:0 6px;font-size:23px}aside{display:grid;grid-template-columns:1.35fr 1fr .9fr;gap:8px;margin-top:14px}button{background:#29292d;cursor:pointer;font-weight:600;color:white}button:disabled{opacity:.45}button:active{transform:scale(.98)}footer{margin:26px 0 18px}strong{font-size:24px}#save{background:#ffda33;color:#111;padding:17px}nav{max-height:220px;overflow:auto}nav button{font-size:14px;text-align:left;border-bottom:1px solid #39393c}p{font-size:14px;color:#ffda33;overflow-wrap:anywhere}fieldset{margin:0;padding:0;border:none;min-width:0}main{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(36px + env(safe-area-inset-bottom))}header{margin-bottom:20px}h1{margin:0;font-size:24px}#mode{display:flex;gap:4px;background:#202024;padding:4px;border-radius:12px}#mode button{padding:9px 14px;font-size:14px;background:none;color:#aaa}#mode .active{color:#121212;background:#ffda33}#mode .active.real{background:#84e3bb}#hint{font-size:13px;color:#aaa;margin:0 0 20px}#hint a{color:#ddd}button{touch-action:manipulation}input{font-size:16px}nav button{padding:15px}#save{margin-bottom:14px}@media(max-width:360px){h1{font-size:20px}#mode button{padding:8px}input{padding:10px 6px}}header img{mix-blend-mode:screen;object-fit:contain;margin:-16px 0 -12px -8px}#login{padding:24px 0}#login button{background:#ffda33;color:#111;margin-top:16px}#login input{margin-top:12px}#login small{display:block;margin:14px 0;line-height:1.5}#login output{display:block;margin:12px 0;color:#ffda33}</style>
+<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden><section><h1>Новый чек</h1><div id="mode"><button>Тест</button><button class="real">Продажи</button></div></section><div id="hint"></div><p role="status">Загружаю товары…</p><fieldset disabled><div id="list"></div><button id="add">＋ Добавить позицию</button></fieldset><footer>Итого<strong>0 ₽</strong></footer><button id="save" disabled>Сохранить чек</button></div></main>
+<template><article><section><small></small><button aria-label="Удалить позицию">×</button></section><label>Наименование<input type="search" placeholder="Товар или артикул" autocomplete="off"></label><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" placeholder="0"></label><label>Кол-во<input inputmode="numeric" value="1"></label></aside></article></template>
+<script>
+const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), real=localStorage.mode==='real', key=real?'sale':'test',draft=key+'-draft';
+let catalog=[],pending=null,busy=false;
+const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
+$('time').textContent=day().split('-').reverse().join('.');
+const norm=s=>s.toLowerCase().replaceAll('ё','е').trim();
+const num=s=>/^[0-9]+([.,][0-9]{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):NaN;
+function collect(){return Array.from(list.children,(a,i)=>{
+ const [n,p,d,q]=a.querySelectorAll('input');a.querySelector('small').textContent='Позиция '+(i+1);
+ return {name:n.value,price:num(p.value),discount:num(d.value||'0'),qty:/^[0-9]+$/.test(q.value)?Number(q.value):0};});}
+function update(){if(!pending)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>Array.from(a.querySelectorAll('input'),x=>x.value))));const items=collect();let valid=items.length>0,total=0;
+ for(const t of items){const ok=catalog.filter(c=>c[0]===t.name).length===1&&t.price>0&&t.price<=100000000&&t.discount>=0&&t.discount<=10000&&t.qty>0&&t.qty<=999;
+ if(ok)total+=Math.round(t.price*t.qty*(10000-t.discount)/10000);else valid=false;}
+ $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending);}
+function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
+ const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
+ if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
+ a.querySelector('button').onclick=()=>{a.remove();if(!list.children.length)add();update()};
+ n.oninput=()=>{menu.replaceChildren();p.value='';const words=norm(n.value).split(/ +/);if(!words[0])return;
+ for(const [name,sku,price] of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){
+ const b=document.createElement('button');b.textContent=name+' · '+price+' ₽';b.onclick=()=>{n.value=name;p.value=price||'';menu.replaceChildren();update()};menu.append(b);}};
+ a.addEventListener('input',update);update();return n;}
+$('#add').onclick=()=>add().focus();
+function problem(e){if(e.message==='auth'){location.reload();return}busy=false;statusBox.textContent=e.message||'Ошибка связи';save.textContent='Повторить отправку';update()}
+save.onclick=()=>{if(busy||save.disabled)return;
+ if(!pending&&!navigator.onLine){statusBox.textContent='Чек в черновике. Для отправки нужен интернет.';return}if(!pending){pending={id:crypto.randomUUID(),date:day(),items:collect()};try{localStorage.setItem(key,JSON.stringify(pending))}catch(e){pending=null;statusBox.textContent='Разрешите сохранение данных в браузере';return}}
+ busy=true;form.disabled=true;save.disabled=true;save.textContent='Сохраняю…';
+ api(pending).then(no=>{localStorage.removeItem(key);pending=null;busy=false;form.disabled=false;list.replaceChildren();add();save.textContent='Сохранить чек';statusBox.textContent='✓ Чек № '+no+' сохранён';window.scrollTo(0,0)}).catch(problem)};
+
+const modes=$('#mode').children;
+modes[Number(real)].classList.add('active');
+Array.from(modes).forEach((b,i)=>b.onclick=()=>{if(busy||i===Number(real))return;localStorage.mode=i?'real':'test';location.reload()});
+$('#hint').innerHTML=real?'Рабочая книга · Остатки будут списаны':'Пробный чек · Только тестовая копия';
+const login=$('#login'),sales=$('#sales');
+function session(){
+ if(!localStorage.rsSession)localStorage.rsSession=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+ return localStorage.rsSession;
+}
+async function api(receipt,invite){
+ const res=await fetch('https://script.google.com/macros/s/AKfycbwv8uzfZNRsLnCwpEiXWStiQVHFNRRCR-Kgnz2FQ9YVRt5GvpUGIT6ufJWlwKM6NovrzQ/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({mode:key,receipt,key:session(),invite}),signal:AbortSignal.timeout(35000)});
+ if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Нет подтверждения. Проверьте соединение и вход в приложение.');
+ const a=await res.json();if(a.error==='auth'){localStorage.removeItem('rsActive');localStorage.removeItem('catalog-sale');localStorage.removeItem('catalog-test');sales.hidden=true;login.hidden=false;throw Error('auth')}
+ if(a.error)throw Error('Нет подтверждения от таблицы. Проверьте чек и соединение.');
+ if(receipt?!Number.isInteger(a.value):!Array.isArray(a.value))throw Error('Нет ответа от таблицы');
+ return a.value;
+}
+login.onsubmit=async event=>{
+ event.preventDefault();
+ const btn=login.querySelector('button'),message=login.querySelector('output');
+ const invite=$('#invite').value.trim();
+ if(!/^[a-f0-9]{64}$/.test(invite)){message.textContent='Проверьте код приглашения';return}
+ btn.disabled=true;message.textContent='Подключение…';
+ try{const data=await api(null,invite);localStorage.rsActive='1';$('#invite').value='';await start(data)}
+ catch(e){message.textContent=e.message==='auth'?'Код истёк или уже использован':e.message}
+ finally{btn.disabled=false}
+};
+async function start(data){
+ login.hidden=true;sales.hidden=false;
+ try{catalog=data||await api();localStorage.setItem('catalog-'+key,JSON.stringify(catalog));statusBox.textContent=''}
+ catch(e){if(e.message==='auth')return;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');statusBox.textContent=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message;if(!catalog.length)return}
+ pending=JSON.parse(localStorage.getItem(key)||'null');
+ if(pending){pending.items.forEach(add);statusBox.textContent='Нет подтверждения. Повторите отправку того же чека.';save.textContent='Повторить отправку'}
+ else{form.disabled=false;const saved=JSON.parse(localStorage.getItem(draft)||'[]');if(saved.length)saved.forEach(add);else add()}
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+if(localStorage.rsActive&&localStorage.rsSession)start();else login.hidden=false;
+</script></html>
