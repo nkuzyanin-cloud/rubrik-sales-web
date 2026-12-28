@@ -3,7 +3,7 @@
 body,fieldset,p{margin:0;padding:0;border:none}main{max-width:520px;margin:auto;padding:0 16px calc(94px + env(safe-area-inset-bottom))}header,section,footer,aside,#filter,#undo,.row,#tabs,.step{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{height:78px;position:relative;font-size:14px}img{position:absolute;width:83px;height:83px;left:50%;transform:translateX(-50%);mix-blend-mode:screen;pointer-events:none}
 button,input{color:inherit;font:inherit;background:none;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:44px;width:100%}button{font-weight:600;cursor:pointer}button:disabled{opacity:.47}button:active{background:#333}input:focus{outline:1px solid var(--y)}
-#mode{width:auto;height:32px;color:var(--y);font-size:13px;padding:0 9px}#mode.live{color:#dedede;border:none;padding:0}
+header time{margin-left:auto}
 h1{font-size:29px;letter-spacing:-.7px;margin:4px 0 19px}h2,small,label{font-weight:400;color:#ccc;font-size:14px}h2{font-size:17px;margin:22px 0 10px}label{display:block;line-height:1.45}
 article,.group,#undo{border:1px solid #656568;border-radius:12px;overflow:hidden}
 article{margin-bottom:15px;padding:4px 12px 13px}aside{margin-top:4px}aside label{flex:1}aside label:last-child{flex:1.25}
@@ -24,7 +24,7 @@ footer{font-size:21px;font-weight:bold;margin:12px 2px 16px}strong{font-size:32p
 .row{height:65px;border:0;border-radius:0;text-align:left;font-size:17px}.row+.row{border-top:1px solid #404043}.row span{flex:1}.row small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:5px}.row b{font-size:19px}.row svg{width:16px}
 p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margin:24px 0 16px}form input{margin-top:6px}#back{margin-right:14px} [hidden]{display:none!important}
 </style>
-<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><button hidden id="mode"></button><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
+<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
 <h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
 <p role="status"></p>
 <div id="editor"><fieldset disabled><div id="list"></div><div id="undo" hidden><span></span><button>Вернуть</button></div><button id="add">＋　Добавить позицию</button></fieldset>
@@ -33,7 +33,7 @@ p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margi
 <div id="tabs"><button class="active" id="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/></svg>Новый чек</button><button id="past"><svg viewBox="0 0 24 24"><path d="M4 22V4q0-2 2-2h12q2 0 2 2v18l-4-2-4 2-4-2zM8 7h8m-8 5h8m-8 4h4"/></svg>Чеки</button></div></div></main>
 <template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" value="0"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
 <script>
-const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), real=localStorage.mode==='real', key=real?'sale':'test',draft=key+'-draft';
+const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), key='sale',draft=key+'-draft';
 let catalog=[],pending=null,busy=false;
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
 $('time').textContent=pretty(day(),false);
@@ -59,9 +59,7 @@ $('#add').onclick=()=>add().focus();
 let editing=null,loading=false,historyRows=[],generation=0;
 const money=n=>(n/100).toLocaleString('ru-RU')+' ₽',label=n=>'Чек №'+String(n).padStart(3,'0');
 function pretty(s,long=true){return new Date(s+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:long?'long':'short',year:long?'numeric':undefined,timeZone:'Europe/Moscow'}).replace(/ г\.$|\.$/,'')}
-const mode=$('#mode'),undo=$('#undo'),query=$('#query'),date=$('#date');
-mode.textContent=real?'Продажи':'Тест';mode.classList.toggle('live',real);
-mode.onclick=()=>{if(leave()&&confirm(real?'Перейти в тестовую книгу?':'Включить реальные продажи со списанием остатков?')){localStorage.mode=real?'test':'real';location.reload()}};
+const undo=$('#undo'),query=$('#query'),date=$('#date');
 function removeItem(a){
  const next=a.nextElementSibling;
  undo.hidden=false;$('#undo span').textContent='Удалено · '+(a.querySelector('input').value||'Позиция');
@@ -154,7 +152,7 @@ login.onsubmit=async event=>{
  finally{btn.disabled=false}
 };
 async function start(data){
- login.hidden=true;sales.hidden=false;mode.hidden=false;
+ login.hidden=true;sales.hidden=false;
  pending=JSON.parse(localStorage.getItem(key)||'null');
  // Restore the current receipt before async work. Catalog completion must never navigate.
  screen(false,pending?.revision?pending:null);
