@@ -154,13 +154,19 @@ login.onsubmit=async event=>{
  finally{btn.disabled=false}
 };
 async function start(data){
- login.hidden=true;sales.hidden=false;
- try{catalog=data||await api();localStorage.setItem('catalog-'+key,JSON.stringify(catalog));statusBox.textContent=''}
- catch(e){if(e.message==='auth')return;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');statusBox.textContent=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message;if(!catalog.length)return}
- mode.hidden=false;pending=JSON.parse(localStorage.getItem(key)||'null');
- const notice=statusBox.textContent;
- screen(false,pending?.revision?pending:null);statusBox.textContent=notice;
+ login.hidden=true;sales.hidden=false;mode.hidden=false;
+ pending=JSON.parse(localStorage.getItem(key)||'null');
+ // Restore the current receipt before async work. Catalog completion must never navigate.
+ screen(false,pending?.revision?pending:null);
  if(pending){statusBox.textContent='Нет подтверждения. Повторите отправку того же чека.';save.textContent='Повторить отправку'}
+ else statusBox.textContent='Загружаю товары…';
+ const initial=generation;
+ let notice='';
+ try{catalog=data||await api();localStorage.setItem('catalog-'+key,JSON.stringify(catalog))}
+ catch(e){if(e.message==='auth')return;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');notice=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message}
+ if(!pending&&initial===generation)statusBox.textContent=notice;
+ form.disabled=!!pending||busy||!catalog.length;
+ if(!$('#editor').hidden)update();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 if(localStorage.rsActive&&localStorage.rsSession)start();else login.hidden=false;
