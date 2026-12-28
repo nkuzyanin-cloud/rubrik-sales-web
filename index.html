@@ -3,7 +3,7 @@
 body,fieldset,p{margin:0;padding:0;border:none}main{max-width:520px;margin:auto;padding:0 16px calc(94px + env(safe-area-inset-bottom))}header,section,footer,aside,#filter,#undo,.row,#tabs,.step{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{height:78px;position:relative;font-size:14px}img{position:absolute;width:83px;height:83px;left:50%;transform:translateX(-50%);mix-blend-mode:screen;pointer-events:none}
 button,input{color:inherit;font:inherit;background:none;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:44px;width:100%}button{font-weight:600;cursor:pointer}button:disabled{opacity:.47}button:active{background:#333}input:focus{outline:1px solid var(--y)}
-header time{margin-left:auto}
+#refresh{width:44px;padding:0;border:0;text-align:left}#refresh:disabled svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}header time{margin-left:auto}
 h1{font-size:29px;letter-spacing:-.7px;margin:4px 0 19px}h2,small,label{font-weight:400;color:#ccc;font-size:14px}h2{font-size:17px;margin:22px 0 10px}label{display:block;line-height:1.45}
 article,.group,#undo{border:1px solid #656568;border-radius:12px;overflow:hidden}
 article{margin-bottom:15px;padding:4px 12px 13px}aside{margin-top:4px}aside label{flex:1}aside label:last-child{flex:1.25}
@@ -24,7 +24,7 @@ footer{font-size:21px;font-weight:bold;margin:12px 2px 16px}strong{font-size:32p
 .row{height:65px;border:0;border-radius:0;text-align:left;font-size:17px}.row+.row{border-top:1px solid #404043}.row span{flex:1}.row small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:5px}.row b{font-size:19px}.row svg{width:16px}
 p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margin:24px 0 16px}form input{margin-top:6px}#back{margin-right:14px} [hidden]{display:none!important}
 </style>
-<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
+<main><header><button id="refresh" title="Обновить приложение" aria-label="Обновить приложение"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg></button><img src="./logo.png" alt="Рубрик" width="94" height="94"><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
 <h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
 <p role="status"></p>
 <div id="editor"><fieldset disabled><div id="list"></div><div id="undo" hidden><span></span><button>Вернуть</button></div><button id="add">＋　Добавить позицию</button></fieldset>
@@ -45,7 +45,7 @@ function collect(){return Array.from(list.children,(a,i)=>{
 function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>Array.from(a.querySelectorAll('input'),x=>x.value))));const items=collect();let valid=items.length>0,total=0;
  for(const t of items){const ok=catalog.filter(c=>c[0]===t.name).length===1&&t.price>0&&t.price<=100000000&&t.discount>=0&&t.discount<=10000&&t.qty>0&&t.qty<=999;
  if(ok)total+=Math.round(t.price*t.qty*(10000-t.discount)/10000);else valid=false;}
- $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending);}
+ $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending&&!(editing&&items.length===0));}
 function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
  const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
  if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
@@ -82,7 +82,7 @@ function screen(history,r=null){
  if(history)return;
  loading=true;form.disabled=!!pending||!catalog.length;
  const data=pending?.items||r?.items||JSON.parse(localStorage.getItem(draft)||'[]');
- if(data.length)data.forEach(add);else add();
+ if(data.length)data.forEach(add);else if(!pending?.deleteReceipt)add();
  loading=false;update();
 }
 function render(){
@@ -115,15 +115,18 @@ save.onclick=async()=>{
  if(busy||save.disabled)return;
  if(!navigator.onLine){statusBox.textContent='Для сохранения нужен интернет';return}
  if(!pending){
+ const deleting=!!editing&&!list.children.length;
+ if(deleting&&!confirm('Вы действительно хотите удалить чек №'+String(editing.no).padStart(3,'0')+' от '+pretty(editing.date)+' на '+money(editing.total)+'?\n\nЧек исчезнет из таблицы, товары вернутся в остатки.'))return;
  pending={id:crypto.randomUUID(),date:editing?.date||day(),items:collect()};
+ if(deleting)pending.deleteReceipt=true;
  if(editing)Object.assign(pending,{revision:editing.revision,no:editing.no,total:editing.total});
  try{localStorage.setItem(key,JSON.stringify(pending))}catch{pending=null;statusBox.textContent='Разрешите сохранение данных в браузере';return}
  }
  busy=true;form.disabled=save.disabled=true;save.textContent='Сохраняю…';
  try{
- const no=await api(pending),edit=!!pending.revision;
+ const no=await api(pending),edit=!!pending.revision,deleted=pending.deleteReceipt;
  localStorage.removeItem(key);pending=null;busy=false;editing=null;
- if(edit){historyView(true,no==='conflict'?'Чек уже изменён. Откройте его заново.':'✓ '+label(no)+' изменён');return}
+ if(edit){historyView(true,no==='conflict'?'Чек изменён или уже удалён. Проверьте историю.':'✓ '+label(no)+(deleted?' удалён':' изменён'));return}
  localStorage.removeItem(draft);screen(false);statusBox.textContent='✓ '+label(no)+' сохранён';
  }catch(e){busy=false;if(e.message==='auth'){location.reload();return}statusBox.textContent=e.message;save.textContent='Повторить отправку';update()}
 };
@@ -166,6 +169,23 @@ async function start(data){
  form.disabled=!!pending||busy||!catalog.length;
  if(!$('#editor').hidden)update();
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+const refresh=$('#refresh');
+refresh.onclick=async()=>{
+ if(busy||pending){alert('Сначала дождитесь подтверждения отправки чека.');return}
+ if(editing&&JSON.stringify(collect())!==JSON.stringify(editing.items)&&!confirm('Обновить приложение и сбросить несохранённые изменения чека?'))return;
+ if(!navigator.onLine){alert('Для обновления нужен интернет.');return}
+ refresh.disabled=true;
+ const current=generation,original=JSON.stringify(collect());
+ try{
+ const url=new URL('./',location.href);url.searchParams.set('refresh',Date.now());
+ const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!res.ok||!(await res.text()).includes('id="sales"'))throw Error();
+ if('serviceWorker' in navigator)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{});
+ if(!busy&&!pending&&current===generation&&original===JSON.stringify(collect()))location.replace(url);
+ }catch{alert('Не удалось обновить приложение. Проверьте соединение.')}
+ finally{refresh.disabled=false}
+};
+if(new URL(location.href).searchParams.has('refresh'))window.history.replaceState(null,'','./');
 if(localStorage.rsActive&&localStorage.rsSession)start();else login.hidden=false;
 </script></html>
