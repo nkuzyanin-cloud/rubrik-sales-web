@@ -1,50 +1,145 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101011"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./180.png"><meta name="referrer" content="no-referrer"><title>Rubrik Sales</title><style>
-*{box-sizing:border-box}body{background:#101011;color:#fafafa;font:16px system-ui;margin:0;color-scheme:dark}main{max-width:560px;margin:auto;padding:30px 16px 48px}header,section,footer{display:flex;align-items:center;justify-content:space-between}header{margin-bottom:30px}b{font:1000 23px Arial;letter-spacing:-1px;background:#ffda33;color:#111;padding:6px 10px;border-radius:7px;transform:skew(-6deg)}small,label,time{font-size:13px;color:#b6b6bc}h1{font-size:25px;letter-spacing:-.7px}article{background:#1c1c1f;border:1px solid #303034;border-radius:18px;padding:15px;margin-bottom:12px}button,input{font:inherit;border:0;border-radius:11px;padding:13px;width:100%;min-width:0}input{background:#101012;color:white;border:1px solid #373739;margin-top:6px}input:focus{outline:2px solid #ffda33}label{display:block;min-width:0}section{margin-bottom:10px}section button{width:auto;background:none;color:#bbb;padding:0 6px;font-size:23px}aside{display:grid;grid-template-columns:1.35fr 1fr .9fr;gap:8px;margin-top:14px}button{background:#29292d;cursor:pointer;font-weight:600;color:white}button:disabled{opacity:.45}button:active{transform:scale(.98)}footer{margin:26px 0 18px}strong{font-size:24px}#save{background:#ffda33;color:#111;padding:17px}nav{max-height:220px;overflow:auto}nav button{font-size:14px;text-align:left;border-bottom:1px solid #39393c}p{font-size:14px;color:#ffda33;overflow-wrap:anywhere}fieldset{margin:0;padding:0;border:none;min-width:0}main{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(36px + env(safe-area-inset-bottom))}header{margin-bottom:20px}h1{margin:0;font-size:24px}#mode{display:flex;gap:4px;background:#202024;padding:4px;border-radius:12px}#mode button{padding:9px 14px;font-size:14px;background:none;color:#aaa}#mode .active{color:#121212;background:#ffda33}#mode .active.real{background:#84e3bb}#hint{font-size:13px;color:#aaa;margin:0 0 20px}#hint a{color:#ddd}button{touch-action:manipulation}input{font-size:16px}nav button{padding:15px}#save{margin-bottom:14px}@media(max-width:360px){h1{font-size:20px}#mode button{padding:8px}input{padding:10px 6px}}header img{mix-blend-mode:screen;object-fit:contain;margin:-16px 0 -12px -8px}#login{padding:24px 0}#login button{background:#ffda33;color:#111;margin-top:16px}#login input{margin-top:12px}#login small{display:block;margin:14px 0;line-height:1.5}#login output{display:block;margin:12px 0;color:#ffda33}</style>
-<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden><section><h1>Новый чек</h1><div id="mode"><button>Тест</button><button class="real">Продажи</button></div></section><div id="hint"></div><p role="status">Загружаю товары…</p><fieldset disabled><div id="list"></div><button id="add">＋ Добавить позицию</button></fieldset><footer>Итого<strong>0 ₽</strong></footer><button id="save" disabled>Сохранить чек</button></div></main>
-<template><article><section><small></small><button aria-label="Удалить позицию">×</button></section><label>Наименование<input type="search" placeholder="Товар или артикул" autocomplete="off"></label><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" placeholder="0"></label><label>Кол-во<input inputmode="numeric" value="1"></label></aside></article></template>
+*{box-sizing:border-box;min-width:0}html{color-scheme:dark;--y:#ffea00;--line:#58585d;background:#101011;color:#fafafa;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body,fieldset,p{margin:0;padding:0;border:none}main{max-width:520px;margin:auto;padding:0 16px calc(94px + env(safe-area-inset-bottom))}header,section,footer,aside,#filter,#undo,.row,#tabs,.step{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{height:78px;position:relative;font-size:14px}img{position:absolute;width:83px;height:83px;left:50%;transform:translateX(-50%);mix-blend-mode:screen;pointer-events:none}
+button,input{color:inherit;font:inherit;background:none;border:1px solid var(--line);border-radius:10px;padding:0 12px;height:44px;width:100%}button{font-weight:600;cursor:pointer}button:disabled{opacity:.47}button:active{background:#333}input:focus{outline:1px solid var(--y)}
+#mode{width:auto;height:32px;color:var(--y);font-size:13px;padding:0 9px}#mode.live{color:#dedede;border:none;padding:0}
+h1{font-size:29px;letter-spacing:-.7px;margin:4px 0 19px}h2,small,label{font-weight:400;color:#ccc;font-size:14px}h2{font-size:17px;margin:22px 0 10px}label{display:block;line-height:1.45}
+article,.group,#undo{border:1px solid #656568;border-radius:12px;overflow:hidden}
+article{margin-bottom:15px;padding:4px 12px 13px}aside{margin-top:4px}aside label{flex:1}aside label:last-child{flex:1.25}
+aside input,.step{height:41px;margin-top:5px;font-size:18px;color:white}.step{border:1px solid var(--line);border-radius:10px;gap:0}.step input{margin:0;padding:0;text-align:center}
+.step button,.step input,section button,section input,#back,#undo button,#tabs button{border:0;padding:0}.step button{font-size:22px;font-weight:400;flex:0 0 30%}
+section button,#back,#undo button{width:auto}section input{font-weight:bold;font-size:18px;outline:0}section:focus-within{color:var(--y)}
+svg{width:23px;height:23px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+nav{max-height:180px;overflow:auto}nav button{height:auto;padding:12px 4px;text-align:left;border:0;border-top:1px solid #353537;border-radius:0}
+#undo{padding:0 10px;margin-bottom:14px;font-size:14px;background:#242426}#undo button{color:var(--y);flex:none}
+#add{border-color:#bbb}#dock{position:sticky;bottom:calc(80px + env(safe-area-inset-bottom));background:#101011;padding:12px 0 18px;margin-top:auto}
+#editor{min-height:calc(100dvh - 215px - env(safe-area-inset-bottom));display:flex;flex-direction:column}
+footer{font-size:21px;font-weight:bold;margin:12px 2px 16px}strong{font-size:32px;letter-spacing:-1px}#was{display:block;text-align:right;color:#bbb}
+#save,form button{background:var(--y);color:#101010;border:0;font-size:19px;height:52px;font-weight:700}
+#tabs{position:fixed;bottom:0;left:0;right:0;background:#101011;border-top:1px solid #39393b;padding:5px max(0px,calc(50% - 260px)) calc(12px + env(safe-area-inset-bottom));height:calc(80px + env(safe-area-inset-bottom))}
+#tabs button{height:60px;font-size:12px;font-weight:500;color:#bababc}#tabs svg{display:block;margin:0 auto 5px;width:26px;height:26px}#tabs .active{color:var(--y)}#new.active circle{fill:var(--y)}#new.active path{stroke:#111}
+#filter label{position:relative;border:1px solid #777;border-radius:10px;padding:10px;color:white}#filter label input{position:absolute;inset:0;opacity:0}#filter input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+#filter section{flex:1;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#1d1d1f}#filter section input{font:inherit}#clear{margin-top:10px}
+.row{height:65px;border:0;border-radius:0;text-align:left;font-size:17px}.row+.row{border-top:1px solid #404043}.row span{flex:1}.row small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:5px}.row b{font-size:19px}.row svg{width:16px}
+p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margin:24px 0 16px}form input{margin-top:6px}#back{margin-right:14px} [hidden]{display:none!important}
+</style>
+<main><header><img src="./logo.png" alt="Рубрик" width="94" height="94"><button hidden id="mode"></button><time></time></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
+<h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
+<p role="status"></p>
+<div id="editor"><fieldset disabled><div id="list"></div><div id="undo" hidden><span></span><button>Вернуть</button></div><button id="add">＋　Добавить позицию</button></fieldset>
+<div id="dock"><span id="was"></span><footer>Итого<strong>0 ₽</strong></footer><button id="save" disabled>Сохранить чек</button></div></div>
+<div id="history" hidden><div id="filter"><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Номер чека или товар" id="query"></section><label><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v5m8-5v5M3 11h18"/></svg><input type="date" id="date" aria-label="Дата чека"></label></div><button id="clear" hidden></button><div id="rows"></div></div>
+<div id="tabs"><button class="active" id="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/></svg>Новый чек</button><button id="past"><svg viewBox="0 0 24 24"><path d="M4 22V4q0-2 2-2h12q2 0 2 2v18l-4-2-4 2-4-2zM8 7h8m-8 5h8m-8 4h4"/></svg>Чеки</button></div></div></main>
+<template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" value="0"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
 <script>
 const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), real=localStorage.mode==='real', key=real?'sale':'test',draft=key+'-draft';
 let catalog=[],pending=null,busy=false;
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'}).format(new Date());
-$('time').textContent=day().split('-').reverse().join('.');
+$('time').textContent=pretty(day(),false);
 const norm=s=>s.toLowerCase().replaceAll('ё','е').trim();
 const num=s=>/^[0-9]+([.,][0-9]{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):NaN;
 function collect(){return Array.from(list.children,(a,i)=>{
- const [n,p,d,q]=a.querySelectorAll('input');a.querySelector('small').textContent='Позиция '+(i+1);
+ const [n,p,d,q]=a.querySelectorAll('input');
  return {name:n.value,price:num(p.value),discount:num(d.value||'0'),qty:/^[0-9]+$/.test(q.value)?Number(q.value):0};});}
-function update(){if(!pending)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>Array.from(a.querySelectorAll('input'),x=>x.value))));const items=collect();let valid=items.length>0,total=0;
+function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>Array.from(a.querySelectorAll('input'),x=>x.value))));const items=collect();let valid=items.length>0,total=0;
  for(const t of items){const ok=catalog.filter(c=>c[0]===t.name).length===1&&t.price>0&&t.price<=100000000&&t.discount>=0&&t.discount<=10000&&t.qty>0&&t.qty<=999;
  if(ok)total+=Math.round(t.price*t.qty*(10000-t.discount)/10000);else valid=false;}
  $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending);}
 function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
  const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
  if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
- a.querySelector('button').onclick=()=>{a.remove();if(!list.children.length)add();update()};
+ a.querySelector('button').onclick=()=>{removeItem(a)};
  n.oninput=()=>{menu.replaceChildren();p.value='';const words=norm(n.value).split(/ +/);if(!words[0])return;
  for(const [name,sku,price] of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){
  const b=document.createElement('button');b.textContent=name+' · '+price+' ₽';b.onclick=()=>{n.value=name;p.value=price||'';menu.replaceChildren();update()};menu.append(b);}};
+ a.querySelectorAll('.step button').forEach((b,i)=>b.onclick=()=>{q.value=Math.max(1,Math.min(999,Number(q.value||0)+(i?1:-1)));update()});
  a.addEventListener('input',update);update();return n;}
 $('#add').onclick=()=>add().focus();
-function problem(e){if(e.message==='auth'){location.reload();return}busy=false;statusBox.textContent=e.message||'Ошибка связи';save.textContent='Повторить отправку';update()}
-save.onclick=()=>{if(busy||save.disabled)return;
- if(!pending&&!navigator.onLine){statusBox.textContent='Чек в черновике. Для отправки нужен интернет.';return}if(!pending){pending={id:crypto.randomUUID(),date:day(),items:collect()};try{localStorage.setItem(key,JSON.stringify(pending))}catch(e){pending=null;statusBox.textContent='Разрешите сохранение данных в браузере';return}}
- busy=true;form.disabled=true;save.disabled=true;save.textContent='Сохраняю…';
- api(pending).then(no=>{localStorage.removeItem(key);pending=null;busy=false;form.disabled=false;list.replaceChildren();add();save.textContent='Сохранить чек';statusBox.textContent='✓ Чек № '+no+' сохранён';window.scrollTo(0,0)}).catch(problem)};
-
-const modes=$('#mode').children;
-modes[Number(real)].classList.add('active');
-Array.from(modes).forEach((b,i)=>b.onclick=()=>{if(busy||i===Number(real))return;localStorage.mode=i?'real':'test';location.reload()});
-$('#hint').innerHTML=real?'Рабочая книга · Остатки будут списаны':'Пробный чек · Только тестовая копия';
+let editing=null,loading=false,historyRows=[],generation=0;
+const money=n=>(n/100).toLocaleString('ru-RU')+' ₽',label=n=>'Чек №'+String(n).padStart(3,'0');
+function pretty(s,long=true){return new Date(s+'T12:00:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:long?'long':'short',year:long?'numeric':undefined,timeZone:'Europe/Moscow'}).replace(/ г\.$|\.$/,'')}
+const mode=$('#mode'),undo=$('#undo'),query=$('#query'),date=$('#date');
+mode.textContent=real?'Продажи':'Тест';mode.classList.toggle('live',real);
+mode.onclick=()=>{if(leave()&&confirm(real?'Перейти в тестовую книгу?':'Включить реальные продажи со списанием остатков?')){localStorage.mode=real?'test':'real';location.reload()}};
+function removeItem(a){
+ const next=a.nextElementSibling;
+ undo.hidden=false;$('#undo span').textContent='Удалено · '+(a.querySelector('input').value||'Позиция');
+ a.remove();update();
+ $('#undo button').onclick=()=>{list.insertBefore(a,next?.parentNode===list?next:null);undo.hidden=true;update()};
+}
+function leave(){
+ if(busy||pending){if(!busy)statusBox.textContent='Сначала подтвердите отправку чека';return false}
+ return !editing||JSON.stringify(collect())===JSON.stringify(editing.items)||confirm('Выйти без сохранения правок?');
+}
+function screen(history,r=null){
+ generation++;editing=r;statusBox.textContent='';undo.hidden=true;
+ $('#new').classList.toggle('active',!history&&!r);$('#past').classList.toggle('active',!!(history||r));
+ $('#back').hidden=!r;$('#editor').hidden=history;$('#history').hidden=!history;
+ $('#title').textContent=r?label(r.no):history?'Чеки':'Новый чек';
+ $('time').textContent=pretty(r?r.date:day(),false);
+ $('#was').textContent=r?'Было '+money(r.total):'';
+ save.textContent=r?'Сохранить изменения':'Сохранить чек';
+ list.replaceChildren();window.scrollTo(0,0);
+ if(history)return;
+ loading=true;form.disabled=!!pending||!catalog.length;
+ const data=pending?.items||r?.items||JSON.parse(localStorage.getItem(draft)||'[]');
+ if(data.length)data.forEach(add);else add();
+ loading=false;update();
+}
+function render(){
+ const root=$('#rows');root.replaceChildren();let last='',group;
+ $('#clear').hidden=!date.value;if(date.value)$('#clear').textContent=pretty(date.value)+'　×';
+ const term=norm(query.value).replace(/^№\s*/,'');
+ for(const r of historyRows){
+ if(date.value&&date.value!==r.date)continue;
+ const names=r.items.map(i=>i.name).join(', ');
+ if(term&&!norm(label(r.no)+' '+names).includes(term))continue;
+ if(last!==r.date){last=r.date;const h=document.createElement('h2');h.textContent=pretty(last);group=document.createElement('div');group.className='group';root.append(h,group)}
+ const b=document.createElement('button');b.className='row';b.innerHTML='<span><em style="font-style:normal"></em><small></small></span><b></b><svg viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></svg>';
+ b.querySelector('em').textContent=label(r.no);b.querySelector('small').textContent=names;b.querySelector('b').textContent=money(r.total);
+ b.onclick=()=>screen(false,r);group.append(b);
+ }
+ if(!last)root.textContent='Чеки не найдены';
+}
+query.oninput=date.onchange=render;$('#clear').onclick=()=>{date.value='';render()};
+async function historyView(refresh=true,msg=''){
+ if(!leave())return;screen(true);const g=generation;
+ if(!refresh){render();return}
+ historyRows=[];$('#rows').textContent='Загружаю чеки…';statusBox.textContent=msg;
+ try{const result=await api(null,null,true);if(g!==generation)return;
+ if(!result.every(x=>x.revision))throw Error('Обновите приложение');
+ historyRows=result;render()}catch(e){if(g===generation)$('#rows').textContent='Не удалось загрузить. Нажмите «Чеки» ещё раз.'}
+}
+$('#past').onclick=()=>historyView();$('#back').onclick=()=>historyView(false);
+$('#new').onclick=()=>{if(leave())screen(false)};
+save.onclick=async()=>{
+ if(busy||save.disabled)return;
+ if(!navigator.onLine){statusBox.textContent='Для сохранения нужен интернет';return}
+ if(!pending){
+ pending={id:crypto.randomUUID(),date:editing?.date||day(),items:collect()};
+ if(editing)Object.assign(pending,{revision:editing.revision,no:editing.no,total:editing.total});
+ try{localStorage.setItem(key,JSON.stringify(pending))}catch{pending=null;statusBox.textContent='Разрешите сохранение данных в браузере';return}
+ }
+ busy=true;form.disabled=save.disabled=true;save.textContent='Сохраняю…';
+ try{
+ const no=await api(pending),edit=!!pending.revision;
+ localStorage.removeItem(key);pending=null;busy=false;editing=null;
+ if(edit){historyView(true,no==='conflict'?'Чек уже изменён. Откройте его заново.':'✓ '+label(no)+' изменён');return}
+ localStorage.removeItem(draft);screen(false);statusBox.textContent='✓ '+label(no)+' сохранён';
+ }catch(e){busy=false;if(e.message==='auth'){location.reload();return}statusBox.textContent=e.message;save.textContent='Повторить отправку';update()}
+};
 const login=$('#login'),sales=$('#sales');
 function session(){
  if(!localStorage.rsSession)localStorage.rsSession=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
  return localStorage.rsSession;
 }
-async function api(receipt,invite){
- const res=await fetch('https://script.google.com/macros/s/AKfycbwv8uzfZNRsLnCwpEiXWStiQVHFNRRCR-Kgnz2FQ9YVRt5GvpUGIT6ufJWlwKM6NovrzQ/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({mode:key,receipt,key:session(),invite}),signal:AbortSignal.timeout(35000)});
+async function api(receipt,invite,history){
+ const res=await fetch('https://script.google.com/macros/s/AKfycbwv8uzfZNRsLnCwpEiXWStiQVHFNRRCR-Kgnz2FQ9YVRt5GvpUGIT6ufJWlwKM6NovrzQ/exec',{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({mode:key,history,...(receipt?.revision?{edit:receipt}:{receipt}),key:session(),invite}),signal:AbortSignal.timeout(35000)});
  if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Нет подтверждения. Проверьте соединение и вход в приложение.');
  const a=await res.json();if(a.error==='auth'){localStorage.removeItem('rsActive');localStorage.removeItem('catalog-sale');localStorage.removeItem('catalog-test');sales.hidden=true;login.hidden=false;throw Error('auth')}
  if(a.error)throw Error('Нет подтверждения от таблицы. Проверьте чек и соединение.');
+ if(receipt?.revision&&a.value==='conflict')return a.value;
  if(receipt?!Number.isInteger(a.value):!Array.isArray(a.value))throw Error('Нет ответа от таблицы');
  return a.value;
 }
@@ -62,9 +157,10 @@ async function start(data){
  login.hidden=true;sales.hidden=false;
  try{catalog=data||await api();localStorage.setItem('catalog-'+key,JSON.stringify(catalog));statusBox.textContent=''}
  catch(e){if(e.message==='auth')return;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');statusBox.textContent=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message;if(!catalog.length)return}
- pending=JSON.parse(localStorage.getItem(key)||'null');
- if(pending){pending.items.forEach(add);statusBox.textContent='Нет подтверждения. Повторите отправку того же чека.';save.textContent='Повторить отправку'}
- else{form.disabled=false;const saved=JSON.parse(localStorage.getItem(draft)||'[]');if(saved.length)saved.forEach(add);else add()}
+ mode.hidden=false;pending=JSON.parse(localStorage.getItem(key)||'null');
+ const notice=statusBox.textContent;
+ screen(false,pending?.revision?pending:null);statusBox.textContent=notice;
+ if(pending){statusBox.textContent='Нет подтверждения. Повторите отправку того же чека.';save.textContent='Повторить отправку'}
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
 if(localStorage.rsActive&&localStorage.rsSession)start();else login.hidden=false;
