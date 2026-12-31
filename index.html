@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101011"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./180.png"><meta name="referrer" content="no-referrer"><title>Rubrik Sales</title><style>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101011"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="./180.png"><meta name="referrer" content="no-referrer"><title>Rubrik Sales</title><style>
 *{box-sizing:border-box;min-width:0}html{color-scheme:dark;--y:#ffea00;--line:#58585d;background:#101011;color:#fafafa;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
 body,fieldset,p{margin:0;padding:0;border:none}main{max-width:520px;margin:auto;padding:0 16px calc(94px + env(safe-area-inset-bottom))}header,section,footer,aside,#filter,#undo,.row,#tabs,.step{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{height:78px;position:relative;font-size:14px}img{position:absolute;width:83px;height:83px;left:50%;transform:translateX(-50%);mix-blend-mode:screen;pointer-events:none}
@@ -23,6 +23,12 @@ footer{font-size:21px;font-weight:bold;margin:12px 2px 16px}strong{font-size:32p
 #filter section{flex:1;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#1d1d1f}#filter section input{font:inherit}#clear{margin-top:10px}
 .row{height:65px;border:0;border-radius:0;text-align:left;font-size:17px}.row+.row{border-top:1px solid #404043}.row span{flex:1}.row small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin-top:5px}.row b{font-size:19px}.row svg{width:16px}
 p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margin:24px 0 16px}form input{margin-top:6px}#back{margin-right:14px} [hidden]{display:none!important}
+html,body{width:100%;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+fieldset,#editor,#list,article{width:100%;max-width:100%}
+input{font-size:16px}
+#filter label input,#filter section input{font-size:16px}
+button{touch-action:manipulation}
+footer strong{overflow-wrap:anywhere;text-align:right}
 </style>
 <main><header><button id="refresh" title="Обновить приложение" aria-label="Обновить приложение"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg></button><img src="./logo.png" alt="Рубрик" width="94" height="94"><label id="dateWrap"><time></time><input hidden id="saleDate" type="date" aria-label="Дата продажи" min="2000-01-01"></label></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
 <h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
@@ -31,7 +37,7 @@ p:not(:empty),output{display:block;color:var(--y);margin:10px 0}form label{margi
 <div id="dock"><span id="was"></span><footer>Итого<strong>0 ₽</strong></footer><button id="save" disabled>Сохранить чек</button></div></div>
 <div id="history" hidden><div id="filter"><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Номер чека или товар" id="query"></section><label><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v5m8-5v5M3 11h18"/></svg><input type="date" id="date" aria-label="Дата чека"></label></div><button id="clear" hidden></button><div id="rows"></div></div>
 <div id="tabs"><button class="active" id="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/></svg>Новый чек</button><button id="past"><svg viewBox="0 0 24 24"><path d="M4 22V4q0-2 2-2h12q2 0 2 2v18l-4-2-4 2-4-2zM8 7h8m-8 5h8m-8 4h4"/></svg>Чеки</button></div></div></main>
-<template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" value="0"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
+<template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" autocomplete="off"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
 <script>
 const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), key='sale',draft=key+'-draft';
 let catalog=[],pending=null,busy=false;
@@ -69,6 +75,10 @@ function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSO
 function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
  const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
  if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
+ // Blank means 0%. Keep the field in percentage points, including restored drafts.
+ if(num(d.value)===0)d.value='';
+ d.onfocus=()=>{if(num(d.value)===0)d.value='';else d.select()};
+ d.oninput=()=>{if(/^0+[0-9]/.test(d.value))d.value=d.value.replace(/^0+(?=[0-9])/,'')};
  a.querySelector('button').onclick=()=>{removeItem(a)};
  n.oninput=()=>{menu.replaceChildren();p.value='';const words=norm(n.value).split(/ +/);if(!words[0])return;
  for(const [name,sku,price] of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){

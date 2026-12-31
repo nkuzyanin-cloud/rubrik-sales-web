@@ -1,4 +1,4 @@
-const version='rs-web-6';
+const version='rs-web-7';
 const urls=['./','logo.png','manifest.webmanifest','180.png','192.png','512.png'].map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(urls)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
