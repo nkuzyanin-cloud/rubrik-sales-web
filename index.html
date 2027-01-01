@@ -31,8 +31,6 @@ button{touch-action:manipulation}
 footer strong{overflow-wrap:anywhere;text-align:right}
 aside input.salePrice,.row .salePrice{color:var(--y);font-style:normal}
 aside input.salePrice{border-color:var(--y);padding-inline:3px;font-size:16px}
-.row.hasSale{height:auto;min-height:65px;padding-block:10px}
-.row.hasSale small{white-space:normal;overflow-wrap:anywhere}
 </style>
 <main><header><button id="refresh" title="Обновить приложение" aria-label="Обновить приложение"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg></button><img src="./logo.png" alt="Рубрик" width="94" height="94"><label id="dateWrap"><time></time><input hidden id="saleDate" type="date" aria-label="Дата продажи" min="2000-01-01"></label></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
 <h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
@@ -152,15 +150,11 @@ function render(){
  b.querySelector('em').textContent=label(r.no);const summary=b.querySelector('small');
  if(!r.items.some(i=>i.discount>0))summary.textContent=names;
  else{
-   b.classList.add('hasSale');
    r.items.forEach((i,k)=>{
      if(k)summary.append(', ');
      const line=document.createElement('span');
      line.textContent=i.name;
-     if(i.discount>0){
-       line.className='salePrice';
-       line.textContent+=' −'+(i.discount/100).toLocaleString('ru-RU')+'% · '+unitText(i.price,i.discount)+' ₽/шт.';
-     }
+     if(i.discount>0)line.className='salePrice';
      summary.append(line);
    });
  }
