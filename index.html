@@ -84,7 +84,7 @@ showDate();
 const norm=s=>s.toLowerCase().replaceAll('ё','е').trim();
 const num=s=>/^[0-9]+([.,][0-9]{1,2})?$/.test(s)?Math.round(Number(s.replace(',','.'))*100):NaN;
 function rounded(price,discount){return Math.round(price*(10000-discount)/1000000)}
-function amount(t){return rounded(t.price,t.discount)*100*t.qty}
+function amount(t){return (t.unit??rounded(t.price,t.discount)*100)*t.qty}
 let oldPrices=false;
 function legacy(){
  if(pending)return pending.items.some(i=>!i.whole);
@@ -96,13 +96,13 @@ function unitText(price,discount){
 }
 function collect(){return Array.from(list.children,(a,i)=>{
  const [n,p,d,q]=a.querySelectorAll('input');
- return {name:n.value,price:num(p.dataset.base),discount:num(d.value||'0'),qty:/^[0-9]+$/.test(q.value)?Number(q.value):0};});}
-function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>Array.from(a.querySelectorAll('input'),x=>x.dataset.base??x.value))));const items=collect();let valid=items.length>0,total=0;
- for(const t of items){const ok=catalog.filter(c=>c[0]===t.name).length===1&&t.price>0&&t.price<=100000000&&t.discount>=0&&t.discount<=10000&&t.qty>0&&t.qty<=999;
+ return {...(p.dataset.unit!==undefined?{unit:num(p.dataset.unit)}:{}),name:n.value,price:num(p.dataset.base),discount:num(d.value||'0'),qty:/^[0-9]+$/.test(q.value)?Number(q.value):0};});}
+function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSON.stringify(Array.from(list.children,a=>[...Array.from(a.querySelectorAll('input'),x=>x.dataset.base??x.value),a.querySelector('aside input').dataset.unit??null])));const items=collect();let valid=items.length>0,total=0;
+ for(const t of items){const ok=(t.unit===undefined||t.unit>=0&&t.unit<=100000000)&&catalog.filter(c=>c[0]===t.name).length===1&&t.price>0&&t.price<=100000000&&t.discount>=0&&t.discount<=10000&&t.qty>0&&t.qty<=999;
  if(ok)total+=amount(t);else valid=false;}
  if(!loading){
    oldPrices=!!legacy();
-   if(oldPrices)total=items.reduce((v,t)=>v+Math.round(t.price*t.qty*(10000-t.discount)/10000),0);
+   if(oldPrices)total=items.reduce((v,t)=>v+(t.unit===undefined?Math.round(t.price*t.qty*(10000-t.discount)/10000):amount(t)),0);
    for(const a of list.children){a.showPrice();a.paintStock()}
  }
  $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending&&!(editing&&items.length===0));}
@@ -143,7 +143,8 @@ window.addEventListener('offline',()=>{stockRequest++;stockTime=0;stockKnown=fal
 function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
  const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
  if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
- // Only the base price belongs in the draft and API payload.
+ if(t?.[4]!=null)p.dataset.unit=t[4];
+ if(t?.unit!=null)p.dataset.unit=String(t.unit/100).replace('.',',');
  p.dataset.base=p.value;
  const caption=p.parentElement.firstChild;
  a.showPrice=displayPrice;
@@ -151,15 +152,21 @@ function add(t){const a=$('template').content.firstElementChild.cloneNode(true);
  function displayPrice(){
    const rate=num(d.value),base=num(p.dataset.base);
    const active=rate>0&&rate<=10000&&base>0;
-   const editingPrice=document.activeElement===p;
-   caption.nodeValue=active&&editingPrice?'База, ₽':'Цена, ₽';
-   p.classList.toggle('salePrice',active&&!editingPrice);
-   if(!editingPrice)p.value=active?unitText(base,rate):(!oldPrices&&rate===0&&base%100?String(rounded(base,0)):p.dataset.base);
+   caption.nodeValue='Цена, ₽';
+   p.classList.toggle('salePrice',active);
+   if(document.activeElement!==p)p.value=p.dataset.unit??(active?unitText(base,rate):(!oldPrices&&base%100?String(rounded(base,0)):p.dataset.base));
  }
- p.onfocus=()=>{p.value=p.dataset.base;displayPrice();p.select()};
- p.oninput=()=>{p.dataset.base=p.value};
+ p.onfocus=()=>p.select();
+ p.oninput=()=>{
+   if(p.dataset.custom||!(num(p.dataset.base)>0)){p.dataset.custom='1';p.dataset.base=p.value;d.value='';return}
+   const original=num(p.dataset.base),unit=num(p.value);
+   if(!(original>0)||unit===original&&unit%100===0)delete p.dataset.unit;
+   else p.dataset.unit=p.value;
+   const rate=original>0&&unit>=0?Math.max(0,Math.round((original-unit)*10000/original)):0;
+   d.value=rate?String(rate/100).replace('.',','):'';
+ };
  p.onblur=displayPrice;
- d.addEventListener('input',displayPrice);
+ d.addEventListener('input',()=>{delete p.dataset.unit;displayPrice()});
  displayPrice();
  // Blank means 0%. Keep the field in percentage points, including restored drafts.
  if(num(d.value)===0)d.value='';
@@ -167,12 +174,12 @@ function add(t){const a=$('template').content.firstElementChild.cloneNode(true);
  d.oninput=()=>{if(/^0+[0-9]/.test(d.value))d.value=d.value.replace(/^0+(?=[0-9])/,'')};
  a.querySelector('button').onclick=()=>{removeItem(a)};
  n.onfocus=resumeStock;
- n.oninput=()=>{menu.replaceChildren();p.dataset.base='';displayPrice();const words=norm(n.value).split(/ +/);if(!words[0])return;
+ n.oninput=()=>{menu.replaceChildren();delete p.dataset.custom;delete p.dataset.unit;d.value='';p.dataset.base='';displayPrice();const words=norm(n.value).split(/ +/);if(!words[0])return;
  for(const row of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){
  const [name,sku,price]=row;
  const b=document.createElement('button');b.textContent=name+' · '+price+' ₽';b.dataset.item=name;
  const badge=document.createElement('span');showStock(badge,row);b.append(badge);
- b.onclick=()=>{n.value=name;p.dataset.base=price||'';displayPrice();menu.replaceChildren();update()};menu.append(b);}};
+ b.onclick=()=>{n.value=name;delete p.dataset.custom;delete p.dataset.unit;d.value='';p.dataset.base=price||'';displayPrice();menu.replaceChildren();update()};menu.append(b);}};
  a.querySelectorAll('.step button').forEach((b,i)=>b.onclick=()=>{q.value=Math.max(1,Math.min(999,Number(q.value||0)+(i?1:-1)));update()});
  a.addEventListener('input',update);update();return n;}
 $('#add').onclick=()=>add().focus();
@@ -190,7 +197,7 @@ function dirty(){
  if(!editing)return false;
  const items=collect();
  return (selected||day())!==editing.date||items.length!==editing.items.length||
- items.some((t,i)=>['name','price','discount','qty'].some(k=>t[k]!==editing.items[i][k]));
+ items.some((t,i)=>['name','price','discount','qty','unit'].some(k=>t[k]!==editing.items[i][k]));
 }
 function ask(title,detail,action){
  const box=$('#question');
@@ -346,7 +353,7 @@ async function start(data){
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
 const refresh=$('#refresh');
-const releaseNumber=2027010202;
+const releaseNumber=2027010203;
 let lastCheck=0;
 async function checkRelease(){
  if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
