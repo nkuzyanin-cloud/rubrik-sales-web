@@ -39,6 +39,12 @@ aside input.salePrice{border-color:var(--y);padding-inline:3px;font-size:16px}
 #question button{height:48px;font-size:16px}
 #yes{background:var(--y);color:#101011;border:none;font-weight:750}
 #no{margin-top:10px}
+
+.stock{display:block;font:500 13px/17px system-ui;color:#bcbcc1;margin-top:3px}
+article>.stock{margin:-5px 0 8px 33px}
+.stock.low{color:var(--y)}
+.stock.none{color:#ff7474}
+.stock:empty{display:none}
 </style>
 <main><header><button id="refresh" title="Обновить приложение" aria-label="Обновить приложение"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7M21 4v7h-7"/></svg></button><img src="./logo.png" alt="Рубрик" width="94" height="94"><label id="dateWrap"><time></time><input hidden id="saleDate" type="date" aria-label="Дата продажи" min="2000-01-01"></label></header><form id="login" hidden><h1>Вход в Rubrik Sales</h1><small>На iPhone сначала добавьте приложение на экран «Домой». Откройте его с иконки и введите код один раз.</small><label>Код приглашения<input id="invite" required type="password" autocomplete="off" placeholder="Вставьте код"></label><button>Подключить устройство</button><output></output></form><div id="sales" hidden>
 <h1><button id="back" aria-label="Назад" hidden><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button><span id="title">Новый чек</span></h1>
@@ -47,7 +53,7 @@ aside input.salePrice{border-color:var(--y);padding-inline:3px;font-size:16px}
 <div id="dock"><span id="was"></span><footer>Итого<strong>0 ₽</strong></footer><button id="save" disabled>Сохранить чек</button></div></div>
 <div id="history" hidden><div id="filter"><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Номер чека или товар" id="query" aria-label="Поиск по всем чекам"></section><label><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v5m8-5v5M3 11h18"/></svg><input type="date" id="date" aria-label="Дата чека"></label></div><button id="clear" hidden></button><div id="rows"></div></div>
 <div id="tabs"><button class="active" id="new"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/></svg>Новый чек</button><button id="past"><svg viewBox="0 0 24 24"><path d="M4 22V4q0-2 2-2h12q2 0 2 2v18l-4-2-4 2-4-2zM8 7h8m-8 5h8m-8 4h4"/></svg>Чеки</button></div></div></main>
-<template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" autocomplete="off"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
+<template><article><section><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><input type="search" placeholder="Товар или артикул" autocomplete="off"><button aria-label="Удалить позицию"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></section><nav></nav><span class="stock"></span><aside><label>Цена, ₽<input inputmode="decimal" placeholder="0"></label><label>Скидка, %<input inputmode="decimal" autocomplete="off"></label><label>Кол-во<span class="step"><button>−</button><input inputmode="numeric" value="1"><button>+</button></span></label></aside></article></template>
 <dialog id="question" aria-labelledby="questionTitle" aria-describedby="detail"><h2 id="questionTitle"></h2><div id="detail"></div><button id="yes"></button><button id="no" autofocus>Отмена</button></dialog>
 <script>
 const $=s=>document.querySelector(s), list=$('#list'),save=$('#save'),statusBox=$('p'),form=$('fieldset'), key='sale',draft=key+'-draft';
@@ -97,9 +103,43 @@ function update(){if(!pending&&!editing&&!loading)localStorage.setItem(draft,JSO
  if(!loading){
    oldPrices=!!legacy();
    if(oldPrices)total=items.reduce((v,t)=>v+Math.round(t.price*t.qty*(10000-t.discount)/10000),0);
-   for(const a of list.children)a.showPrice();
+   for(const a of list.children){a.showPrice();a.paintStock()}
  }
  $('strong').textContent=(total/100).toLocaleString('ru-RU')+' ₽';save.disabled=busy||items.length>150||(!valid&&!pending&&!(editing&&items.length===0));}
+let stockRequest=0,stockKnown=true,stockTime=0;
+function showStock(el,row){
+ const n=row?.[3];
+ el.className='stock';
+ el.textContent='';
+ if(!row)return;
+ if(!stockKnown||!Number.isSafeInteger(n)){el.textContent='Остаток неизвестен';return}
+ if(n<=2)el.classList.add(n<=0?'none':'low');
+ el.textContent=n<0?'Расхождение: '+n+' шт.':n===0?'Нет в наличии':'В наличии: '+n+' шт.';
+}
+function paintStock(){
+ for(const a of list.children){
+   a.paintStock();
+   for(const b of a.querySelectorAll('nav button'))showStock(b.lastChild,catalog.find(c=>c[0]===b.dataset.item));
+ }
+}
+async function refreshStock(){
+ const ticket=++stockRequest;
+ stockKnown=false;paintStock();
+ try{
+   const latest=await api();
+   if(ticket!==stockRequest)return;
+   const counts=new Map(latest.map(c=>[c[0],c[3]]));
+   for(const c of catalog)c[3]=counts.get(c[0]);
+   stockKnown=true;stockTime=Date.now();
+ }catch{}
+ if(ticket===stockRequest)paintStock();
+}
+function resumeStock(){
+ if(!document.hidden&&catalog.length&&!busy&&!pending&&Date.now()-stockTime>60000)refreshStock();
+}
+document.addEventListener('visibilitychange',resumeStock);
+window.addEventListener('online',resumeStock);
+window.addEventListener('offline',()=>{stockRequest++;stockTime=0;stockKnown=false;paintStock()});
 function add(t){const a=$('template').content.firstElementChild.cloneNode(true);list.append(a);
  const [n,p,d,q]=a.querySelectorAll('input'),menu=a.querySelector('nav');
  if(Array.isArray(t)){[n.value,p.value,d.value,q.value]=t}else if(t){n.value=t.name;p.value=t.price/100;d.value=t.discount/100;q.value=t.qty;}
@@ -107,6 +147,7 @@ function add(t){const a=$('template').content.firstElementChild.cloneNode(true);
  p.dataset.base=p.value;
  const caption=p.parentElement.firstChild;
  a.showPrice=displayPrice;
+ a.paintStock=()=>showStock(a.querySelector(':scope > .stock'),catalog.find(c=>c[0]===n.value));
  function displayPrice(){
    const rate=num(d.value),base=num(p.dataset.base);
    const active=rate>0&&rate<=10000&&base>0;
@@ -125,9 +166,13 @@ function add(t){const a=$('template').content.firstElementChild.cloneNode(true);
  d.onfocus=()=>{if(num(d.value)===0)d.value='';else d.select()};
  d.oninput=()=>{if(/^0+[0-9]/.test(d.value))d.value=d.value.replace(/^0+(?=[0-9])/,'')};
  a.querySelector('button').onclick=()=>{removeItem(a)};
+ n.onfocus=resumeStock;
  n.oninput=()=>{menu.replaceChildren();p.dataset.base='';displayPrice();const words=norm(n.value).split(/ +/);if(!words[0])return;
- for(const [name,sku,price] of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){
- const b=document.createElement('button');b.textContent=name+' · '+price+' ₽';b.onclick=()=>{n.value=name;p.dataset.base=price||'';displayPrice();menu.replaceChildren();update()};menu.append(b);}};
+ for(const row of catalog.filter(c=>words.every(w=>norm(c[0]+' '+c[1]).includes(w)))){
+ const [name,sku,price]=row;
+ const b=document.createElement('button');b.textContent=name+' · '+price+' ₽';b.dataset.item=name;
+ const badge=document.createElement('span');showStock(badge,row);b.append(badge);
+ b.onclick=()=>{n.value=name;p.dataset.base=price||'';displayPrice();menu.replaceChildren();update()};menu.append(b);}};
  a.querySelectorAll('.step button').forEach((b,i)=>b.onclick=()=>{q.value=Math.max(1,Math.min(999,Number(q.value||0)+(i?1:-1)));update()});
  a.addEventListener('input',update);update();return n;}
 $('#add').onclick=()=>add().focus();
@@ -253,6 +298,7 @@ save.onclick=async()=>{
    statusBox.textContent='Проверьте дату продажи. Будущие даты недоступны.';return
  }
  editing=null;
+ refreshStock();
  if(moved&&no!=='conflict'){query.value='';date.value=moved}
  if(edit){historyView(true,no==='conflict'?'Чек изменён или уже удалён. Проверьте историю.':'✓ '+label(no)+(deleted?' удалён':moved?' перенесён на '+pretty(moved):' изменён'));return}
  localStorage.removeItem(draft);draftDate='';localStorage.removeItem(key+'-date');screen(false);statusBox.textContent='✓ '+label(no)+' сохранён'+(when===day()?'':' за '+pretty(when));
@@ -292,15 +338,15 @@ async function start(data){
  else statusBox.textContent='Загружаю товары…';
  const initial=generation;
  let notice='';
- try{catalog=data||await api();localStorage.setItem('catalog-'+key,JSON.stringify(catalog))}
- catch(e){if(e.message==='auth')return;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');notice=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message}
+ try{catalog=data||await api();stockTime=Date.now();stockKnown=true;localStorage.setItem('catalog-'+key,JSON.stringify(catalog))}
+ catch(e){if(e.message==='auth')return;stockKnown=false;catalog=JSON.parse(localStorage.getItem('catalog-'+key)||'[]');notice=catalog.length?'Нет связи. Сохранённые цены могут отличаться.':e.message}
  if(!pending&&initial===generation)statusBox.textContent=notice;
  form.disabled=!!pending||busy||!catalog.length;
  if(!$('#editor').hidden)update();
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
 const refresh=$('#refresh');
-const releaseNumber=2027010201;
+const releaseNumber=2027010202;
 let lastCheck=0;
 async function checkRelease(){
  if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
